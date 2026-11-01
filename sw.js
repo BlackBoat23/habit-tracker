@@ -1,7 +1,8 @@
-const CACHE = 'dougs-tracker-v2';
+const CACHE = 'dougs-tracker-v3';
 const APP_SHELL = [
   '/habit-tracker/Habit-Tracker.html',
   '/habit-tracker/manifest.json',
+  '/habit-tracker/apple-touch-icon.png',
   '/habit-tracker/icon-192.png',
   '/habit-tracker/icon-512.png'
 ];

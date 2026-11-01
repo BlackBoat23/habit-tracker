@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Doug's Tracker</title>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#EF0107" />
@@ -10,11 +10,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Doug's Tracker" />
-<link rel="apple-touch-icon" href="icon.svg" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <script src="https://accounts.google.com/gsi/client" async onload="onGsiLoaded()"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
+    color-scheme: light dark;
+    /* Space taken by the notch, status bar and home indicator on iPhone; 0 elsewhere. */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
     --bg: #ffffff;
     --bg-secondary: #f5f5f4;
     --text: #1a1a1a;
@@ -56,25 +62,8 @@
   }
 
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
-  body::before { content: ''; display: block; height: 3px; background: linear-gradient(90deg, #EF0107 0%, #EF0107 60%, #ffffff 60%, #ffffff 70%, #EF0107 70%); position: fixed; top: 0; left: 0; right: 0; z-index: 999; }
-  .app { max-width: 700px; margin: 0 auto; padding: 2.25rem 1.25rem 2rem; }
-
-  /* Landscape layout for phones */
-  @media (orientation: landscape) and (max-height: 540px) {
-    .app { padding: 1rem 1rem 1rem; max-width: 100%; }
-    .header { margin-bottom: 0.75rem; }
-    .title { font-size: 18px; }
-    .tabs { margin-bottom: 0.75rem; }
-    .tab { padding: 6px 14px 10px; font-size: 13px; }
-    .dash-summary { grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
-    .dash-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-    .dash-stat { padding: 8px 10px; }
-    .dash-stat-val { font-size: 17px; }
-    .dash-card { padding: 12px 14px; }
-    .dash-card-title { margin-bottom: 8px; }
-    .nav-row { margin-bottom: 0.75rem; }
-    :root { --cell-h: 46px; --cell-w: 54px; }
-  }
+  body::before { content: ''; display: block; height: calc(3px + var(--safe-top)); background: linear-gradient(90deg, #EF0107 0%, #EF0107 60%, #ffffff 60%, #ffffff 70%, #EF0107 70%) bottom / 100% 3px no-repeat, #EF0107; position: fixed; top: 0; left: 0; right: 0; z-index: 999; }
+  .app { max-width: 700px; margin: 0 auto; padding: calc(2.25rem + var(--safe-top)) max(1.25rem, var(--safe-right)) calc(2rem + var(--safe-bottom)) max(1.25rem, var(--safe-left)); }
 
   /* Header */
   .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.75rem; }
@@ -243,6 +232,7 @@
   .modal-btn-secondary { padding: 8px 16px; font-size: 13px; border-radius: var(--radius-md); border: 0.5px solid var(--border-strong); background: transparent; color: var(--text); cursor: pointer; }
   .drive-status { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--text-tertiary); margin-right: 5px; vertical-align: middle; }
   .drive-status.connected { background: #22c55e; }
+  .drive-status.pending { background: #f59e0b; }
 
   /* -- Toast -------------------------------------------- */
   #toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(16px); padding: 9px 20px; border-radius: 20px; font-size: 13px; font-weight: 500; color: #fff; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 300; white-space: nowrap; }
@@ -315,6 +305,97 @@
     .urgency-med  { background: #3b2500; color: #fcd34d; }
     .urgency-low  { background: #14532d; color: #4ade80; }
   }
+  /* -- Device adaptation (iPhone + MacBook) ------------- */
+  /* Kept at the end of the sheet so these rules win over the base styles above. */
+  html { -webkit-text-size-adjust: 100%; }
+  body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+  /* Six tabs don't fit on a phone: scroll them sideways rather than widening the page. */
+  .tabs { position: relative; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex-shrink: 0; white-space: nowrap; margin-bottom: 0; }
+
+  .dash-run-stats { flex-wrap: wrap; row-gap: 8px; }
+  .modal-box { max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 32px); overflow-y: auto; }
+  #toast { bottom: calc(28px + var(--safe-bottom)); white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+
+  /* iOS zooms the whole page when focusing an input under 16px, so touch devices get
+     16px inputs. Small controls also grow to a comfortable tap size. */
+  @media (pointer: coarse) {
+    input, select, textarea { font-size: 16px !important; }
+    .hdr-btn { min-height: 36px; }
+    .nav-btn { min-height: 40px; }
+    .goals-check { width: 28px; height: 28px; font-size: 15px; }
+    .goals-del, .boat-del-btn { min-width: 36px; min-height: 36px; }
+    .boat-date-input { min-height: 36px; min-width: 140px; }
+    .boat-done-btn, .goals-month-btn { min-height: 36px; }
+  }
+
+  /* MacBook: use the extra width. The Running card moves up beside the other two
+     last-7-days cards, and the year-long full-width cards follow them. */
+  @media (min-width: 1024px) {
+    .app { max-width: 1120px; }
+    .dash-grid { grid-template-columns: repeat(3, 1fr); }
+    .dash-card:nth-child(n+3):not(:last-child) { order: 1; }
+  }
+
+  /* iPhone portrait: fit the whole week on screen without sideways scrolling. */
+  @media (max-width: 600px) {
+    :root { --label-w: 104px; --cell-w: calc((100vw - 2rem - var(--label-w) - 2px) / 7); --cell-h: 48px; }
+    .app { padding-left: max(1rem, var(--safe-left)); padding-right: max(1rem, var(--safe-right)); }
+    .title { font-size: 19px; white-space: nowrap; }
+    .header { margin-bottom: 1rem; }
+    .tabs { margin-bottom: 1rem; }
+    .tab { padding: 8px 12px 10px; }
+    .nav-btn { padding: 7px 12px; }
+    .nav-label { font-size: 13px; }
+    .legend { justify-content: flex-start; }
+
+    .habit-label-col { min-width: var(--label-w); max-width: var(--label-w); width: var(--label-w); padding: 0 8px; font-size: 12px; line-height: 1.2; white-space: normal; }
+    .grid thead .habit-label-col { padding: 6px 8px; }
+    .col-header { padding: 6px 1px; }
+    .day-name { font-size: 10px; letter-spacing: 0; }
+    .day-num { font-size: 15px; }
+    .cell-icon { font-size: 15px; }
+
+    .run-th, .run-date-cell, .run-dist-cell, .run-type-cell { padding-left: 10px; padding-right: 10px; min-width: 0; }
+    .run-dist-input { width: 72px; }
+
+    /* Boat tables become stacked rows, one task per block. */
+    .boat-maint-table thead, .boat-todos-table thead { display: none; }
+    .boat-maint-table, .boat-maint-table tbody, .boat-todos-table, .boat-todos-table tbody { display: block; }
+    .boat-maint-table tr { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; padding: 12px; border-bottom: 0.5px solid var(--border); }
+    .boat-maint-td { display: block; padding: 0; border: none; }
+    .boat-maint-task { min-width: 0; }
+    .boat-maint-td:nth-child(2) { grid-column: 1; grid-row: 2; }
+    .boat-maint-td:nth-child(3) { grid-column: 2; grid-row: 1; text-align: right; }
+    .boat-maint-td:nth-child(4) { grid-column: 2; grid-row: 2; }
+    .boat-todos-table tr { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; padding: 10px; border-bottom: 0.5px solid var(--border); }
+    .boat-todo-td { display: block; padding: 0; border: none; min-width: 0; }
+    .boat-todo-td[colspan] { grid-column: 1 / -1; padding: 8px; }
+    .boat-todo-td:nth-child(1):not([colspan]) { grid-column: 1 / 3; grid-row: 1; }
+    .boat-todo-td:nth-child(2) { grid-column: 1; grid-row: 2; }
+    .boat-todo-td:nth-child(3) { grid-column: 2; grid-row: 2; }
+    .boat-todo-td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; }
+    .boat-todo-td:nth-child(5) { grid-column: 3; grid-row: 1; }
+  }
+
+  /* Landscape layout for phones */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .app { padding: calc(1rem + var(--safe-top)) max(1rem, var(--safe-right)) calc(1rem + var(--safe-bottom)) max(1rem, var(--safe-left)); max-width: 100%; }
+    .header { margin-bottom: 0.75rem; }
+    .title { font-size: 18px; }
+    .tabs { margin-bottom: 0.75rem; }
+    .tab { padding: 6px 14px 10px; font-size: 13px; }
+    .dash-summary { grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    .dash-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .dash-stat { padding: 8px 10px; }
+    .dash-stat-val { font-size: 17px; }
+    .dash-card { padding: 12px 14px; }
+    .dash-card-title { margin-bottom: 8px; }
+    .nav-row { margin-bottom: 0.75rem; }
+    :root { --cell-h: 46px; --cell-w: 54px; --label-w: 150px; }
+  }
 </style>
 </head>
 <body>
@@ -322,10 +403,8 @@
   <div class="header">
     <span class="title">Doug's Tracker</span>
     <div class="header-actions">
-      <button class="hdr-btn" onclick="saveToDrive()" title="Save to Google Drive">&#x2191; Drive</button>
-      <button class="hdr-btn" onclick="loadFromDrive()" title="Load from Google Drive">&#x2193; Drive</button>
-      <span style="width:0.5px;background:var(--border-strong);align-self:stretch;margin:2px 2px"></span>
-      <button class="hdr-btn" onclick="openDriveModal()" title="Google Drive settings"><span id="drive-dot" class="drive-status"></span>Drive</button>
+      <button class="hdr-btn" onclick="onDriveButton()" title="Sync with Google Drive"><span id="drive-dot" class="drive-status"></span><span id="drive-label">Connect</span></button>
+      <button class="hdr-btn" onclick="openDriveModal()" title="Google Drive settings" aria-label="Google Drive settings">&#x2699;&#xFE0E;</button>
     </div>
   </div>
 
@@ -348,12 +427,12 @@
     <div class="modal-title">Google Drive Settings</div>
     <div class="modal-note">
       Requires a Google Cloud project with the Drive API enabled and an OAuth 2.0 Client ID (Web application type).<br><br>
-      Add your page's origin (e.g. <code>http://localhost:8080</code>) as an <strong>Authorised JavaScript origin</strong>. The page must be served over HTTP/HTTPS � it will not work from <code>file://</code>.<br><br>
+      Add your page's origin (e.g. <code>http://localhost:8080</code>) as an <strong>Authorised JavaScript origin</strong>. The page must be served over HTTP/HTTPS — it will not work from <code>file://</code>.<br><br>
       The folder ID is the last segment of the Drive folder URL.
     </div>
     <label class="modal-label">OAuth 2.0 Client ID</label>
     <input id="drive-client-id-inp" class="modal-input" placeholder="xxxx.apps.googleusercontent.com" />
-    <label class="modal-label">Drive Folder ID <span>(optional � saves to My Drive root if blank)</span></label>
+    <label class="modal-label">Drive Folder ID <span>(optional — saves to My Drive root if blank)</span></label>
     <input id="drive-folder-id-inp" class="modal-input" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs" />
     <div class="modal-actions">
       <button class="modal-btn-secondary" onclick="closeDriveModal()">Cancel</button>
@@ -463,10 +542,13 @@ let winStart   = defaultWindowStart();
 
 // ─── Date Helpers ─────────────────────────────────────────────────────────────
 
-// Returns an ISO-8601 date string 'YYYY-MM-DD' for a given Date object.
-// This format is used as the key in appState.completions and appState.running,
-// making date-based lookups a simple object property access.
-function dk(d) { return d.toISOString().slice(0, 10); }
+// Returns a 'YYYY-MM-DD' string for a Date in the device's local timezone. This is
+// the key in appState.completions and appState.running, making date-based lookups a
+// simple object property access. Must not use toISOString(): that is UTC, which files
+// entries under the wrong day for part of the day anywhere outside GMT.
+function dk(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 // Computes the Monday that starts the current week, then clamps it within the year.
 // If the current year isn't YEAR (e.g., the app is opened in 2027), defaults to
@@ -506,26 +588,36 @@ function windowDates() {
 //   1. localStorage  — instant read/write, survives page refresh, device-local
 //   2. Google Drive  — cross-device sync, loaded on startup and on app foreground
 
+// Fills in keys added in newer app versions that an older saved snapshot won't have.
+function normalizeState(s) {
+  if (!s.completions)     s.completions     = {};
+  if (!s.running)         s.running         = {};
+  if (!s.boatMaintenance) s.boatMaintenance = {};
+  if (!s.boatTodos)       s.boatTodos       = [];
+  if (!s.monthlyGoals)    s.monthlyGoals    = {};
+}
+
 // Reads the saved state from localStorage and kicks off the initial render.
-// Defensive defaults guard against data added in future app versions being absent
-// in an older saved snapshot (e.g., a user who hasn't opened the app in a while).
 function load() {
   try {
     const raw = localStorage.getItem('habit-tracker-v3');
     if (raw) appState = JSON.parse(raw);
-    if (!appState.running)          appState.running          = {};
-    if (!appState.boatMaintenance)  appState.boatMaintenance  = {};
-    if (!appState.boatTodos)        appState.boatTodos        = [];
-    if (!appState.monthlyGoals)     appState.monthlyGoals     = {};
+    normalizeState(appState);
   } catch(e) { /* corrupt storage — start fresh with default appState */ }
   render();
 }
 
-// Serialises appState to localStorage. Called after every mutation so the local
-// copy is always current. Wrapped in try/catch because localStorage can throw
-// if the browser is in private mode or storage quota is exceeded.
-function save() {
+// Serialises appState to localStorage. Wrapped in try/catch because localStorage can
+// throw if the browser is in private mode or storage quota is exceeded.
+function saveLocal() {
   try { localStorage.setItem('habit-tracker-v3', JSON.stringify(appState)); } catch(e) {}
+}
+
+// Called after every mutation so the local copy is always current, then queues a
+// Drive sync for the new change.
+function save() {
+  saveLocal();
+  scheduleSync();
 }
 
 // ─── User Actions ─────────────────────────────────────────────────────────────
@@ -586,6 +678,10 @@ function switchTab(t, dir) {
     void el.offsetWidth; // reflow checkpoint — required to reset the animation
     el.classList.add(dir === 1 ? 'slide-left' : 'slide-right');
   }
+  // Keep the active tab visible when the tab strip is scrolled sideways on a phone.
+  const tabs = document.querySelector('.tabs');
+  const btn  = tabs && tabs.children[TAB_ORDER.indexOf(t)];
+  if (btn) tabs.scrollTo({ left: btn.offsetLeft - (tabs.clientWidth - btn.offsetWidth) / 2, behavior: 'smooth' });
 }
 
 // Serialises the full appState to a timestamped JSON file and triggers a browser
@@ -942,7 +1038,7 @@ function renderRunning(dates, todayDk) {
     // onblur saves on focus-loss; Enter saves; Escape cancels without saving.
     const distCell = editing
       ? `<td class="run-dist-cell editing">
-           <input class="run-dist-input" id="run-dist-${key}"
+           <input class="run-dist-input" id="run-dist-${key}" inputmode="decimal"
                   value="${(entry.distance || '').replace(/"/g, '&quot;')}"
                   placeholder="0.0"
                   onblur="saveRunDist('${key}')"
@@ -1144,7 +1240,8 @@ function renderBoat() {
     const lastDate = maint[task] || '';
     let daysAgo = '&#x2014;';
     if (lastDate) {
-      const diff = Math.round((today - new Date(lastDate + 'T00:00:00')) / MS_PER_DAY);
+      // Compare midnight to midnight; using the current time reads "1 day ago" after noon.
+      const diff = Math.round((new Date(todayDk + 'T00:00:00') - new Date(lastDate + 'T00:00:00')) / MS_PER_DAY);
       daysAgo = diff === 0 ? 'Today' : diff === 1 ? '1 day ago' : `${diff} days ago`;
     }
     return `<tr>
@@ -1483,24 +1580,31 @@ function importCSV(e) {
 // ─── Google Drive Integration ─────────────────────────────────────────────────
 // Authentication uses Google Identity Services (GIS) OAuth 2.0 implicit flow:
 //   1. The GIS <script> tag loads asynchronously; onload calls onGsiLoaded().
-//   2. onGsiLoaded() requests a token silently (prompt:'') — no popup if the
-//      user has previously authorised this app in the same browser session.
-//   3. The token callback stores the access token in driveToken and triggers
-//      the initial Drive load. Tokens expire after ~1 hour; requireToken()
-//      handles re-acquiring one transparently before any Drive operation.
+//   2. GIS always signs in through a popup, and Safari (Mac and iPhone) blocks any
+//      popup not started by a tap or click. So the app never signs in by itself:
+//      the header button calls connectDrive() from the user's click.
+//   3. The token lasts about an hour and is kept in localStorage, so reopening the
+//      app within that hour keeps syncing without another sign-in.
 //
-// Data flow:
-//   Open app  → load localStorage → request token → loadFromDrive (replaces state)
-//   Edit data → save localStorage immediately
-//   Switch app (visibilitychange hidden) → saveToDrive (quiet)
-//   Return to app (visibilitychange visible) → loadFromDrive (quiet, picks up
-//                  changes made on another device)
-//   Close tab → beforeunload fetch with keepalive: true (best-effort final save)
+// Data flow (every step works offline or signed out; changes wait in localStorage):
+//   Edit data → save localStorage immediately → syncWithDrive 2s later
+//   Return to app (visibilitychange visible) → syncWithDrive
+//   Switch app (visibilitychange hidden) → syncWithDrive if anything is unsent
+//
+// syncWithDrive never blindly overwrites either side. It does a three-way merge of
+// this device, Drive, and the last version the two agreed on (see mergeState), so
+// edits made on the iPhone and the MacBook between syncs are both kept.
 
-// Runtime Drive state — not persisted beyond the current page session.
-let driveToken      = null;  // OAuth 2.0 bearer token; null when signed out / expired
-let tokenClient     = null;  // GIS TokenClient instance, reused across calls
-let autoLoadOnStart = false; // flag to trigger loadFromDrive after the first token grant
+// Runtime Drive state.
+let driveToken       = null; // OAuth 2.0 bearer token; null when signed out / expired
+let driveTokenExpiry = 0;    // ms timestamp when driveToken stops working
+let tokenClient      = null; // GIS TokenClient instance, reused across calls
+let syncInFlight     = false;
+let syncQueued       = false; // another sync was requested while one was running
+let syncTimer        = null;  // debounce timer for syncing after edits
+
+// localStorage key for the last state both this device and Drive agreed on.
+const SYNC_BASE_KEY = 'habit-tracker-sync-base';
 
 // Persisted Drive configuration — survives page refresh via localStorage.
 const DEFAULT_CLIENT_ID = '983017318004-stq94jbt582aqhe7ts17kqg1k56kr32g.apps.googleusercontent.com';
@@ -1508,10 +1612,49 @@ let driveClientId = localStorage.getItem('gdrive-client-id') || DEFAULT_CLIENT_I
 let driveFolderId = localStorage.getItem('gdrive-folder-id') || '';
 let driveFileId   = localStorage.getItem('gdrive-file-id')   || ''; // cached file id avoids a search on every save
 
-// Updates the small status dot in the header to green (connected) or grey (signed out).
+// Restores a still-valid token saved by an earlier session of the app.
+(function restoreDriveToken() {
+  const expiry = Number(localStorage.getItem('gdrive-token-expiry')) || 0;
+  if (expiry > Date.now()) {
+    driveToken       = localStorage.getItem('gdrive-token');
+    driveTokenExpiry = expiry;
+  }
+})();
+
+function setDriveToken(token, expiresInSeconds) {
+  driveToken       = token;
+  // Treat it as expired a minute early so a sync never starts on a dying token.
+  driveTokenExpiry = Date.now() + (Number(expiresInSeconds || 3600) - 60) * 1000;
+  localStorage.setItem('gdrive-token', driveToken);
+  localStorage.setItem('gdrive-token-expiry', String(driveTokenExpiry));
+}
+
+function clearDriveToken() {
+  driveToken = null; driveTokenExpiry = 0;
+  localStorage.removeItem('gdrive-token');
+  localStorage.removeItem('gdrive-token-expiry');
+}
+
+function hasDriveToken() {
+  if (driveToken && Date.now() < driveTokenExpiry) return true;
+  if (driveToken) clearDriveToken();
+  return false;
+}
+
+// True when this device has changes Drive hasn't received yet.
+function hasUnsyncedChanges() {
+  return JSON.stringify(appState) !== localStorage.getItem(SYNC_BASE_KEY);
+}
+
+// Updates the header button. Dot: green = synced, amber = changes waiting to be sent,
+// grey = signed out with nothing waiting. The label says what a click will do.
 function updateDriveDot() {
-  const dot = document.getElementById('drive-dot');
-  if (dot) dot.className = 'drive-status' + (driveToken ? ' connected' : '');
+  const signedIn = hasDriveToken();
+  const unsynced = hasUnsyncedChanges();
+  const dot      = document.getElementById('drive-dot');
+  const label    = document.getElementById('drive-label');
+  if (dot)   dot.className     = 'drive-status' + (unsynced ? ' pending' : signedIn ? ' connected' : '');
+  if (label) label.textContent = signedIn ? 'Sync' : 'Connect';
 }
 
 // Creates (or recreates) the GIS TokenClient with the current client ID.
@@ -1523,54 +1666,47 @@ function initTokenClient() {
     scope: 'https://www.googleapis.com/auth/drive', // full Drive access required to read manually-uploaded files
     callback: resp => {
       if (resp.error) { showToast('Sign-in failed: ' + resp.error, true); return; }
-      driveToken = resp.access_token;
+      setDriveToken(resp.access_token, resp.expires_in);
       updateDriveDot();
-      // On the very first token grant at startup, immediately load Drive data.
-      if (autoLoadOnStart) { autoLoadOnStart = false; loadFromDrive(); }
-      else showToast('Signed in to Google ✓');
+      syncWithDrive(false);
+    },
+    // Popup problems arrive here rather than in the callback above.
+    error_callback: err => {
+      if (err.type === 'popup_failed_to_open') showToast('Sign-in popup was blocked — allow popups and try again', true);
+      else if (err.type !== 'popup_closed')    showToast('Sign-in failed: ' + err.type, true);
     }
   });
 }
 
 // Called by the GIS <script> onload attribute once the Google API is ready.
-// Attempts a silent token request (no popup) so the app syncs automatically
-// without requiring the user to click a sign-in button.
 function onGsiLoaded() {
-  if (!driveClientId) return;
-  autoLoadOnStart = true;
   initTokenClient();
-  tokenClient.requestAccessToken({ prompt: '' }); // '' = silent; '' triggers popup if needed
 }
 
-// Higher-order helper that ensures a valid token exists before running a Drive
-// operation. If the token is present, calls `then()` immediately. If not, it
-// attempts a silent re-auth (prompt:'') — which succeeds when the browser still
-// has an active Google session — then calls `then()` from the callback.
-// Uses driveClientId (not driveToken) as the guard so it tries even after expiry.
-function requireToken(then) {
-  if (driveToken) { then(); return; }
+// Starts Google sign-in. Must run directly from a click or tap, or Safari blocks the popup.
+function connectDrive() {
   if (!driveClientId) { openDriveModal(); return; }
   if (!tokenClient) initTokenClient();
-  if (!tokenClient) { showToast('Google API not loaded yet — try again shortly', true); return; }
-  tokenClient.callback = resp => {
-    if (resp.error) { showToast('Sign-in failed: ' + resp.error, true); return; }
-    driveToken = resp.access_token;
-    updateDriveDot();
-    then();
-  };
-  tokenClient.requestAccessToken({ prompt: '' });
+  if (!tokenClient) { showToast('Google sign-in unavailable — check your connection', true); return; }
+  tokenClient.requestAccessToken({ prompt: '' }); // '' = only ask for consent the first time
+}
+
+// Header button: sync now if signed in, otherwise sign in (which then syncs).
+function onDriveButton() {
+  if (hasDriveToken()) syncWithDrive(false);
+  else connectDrive();
 }
 
 // Thin fetch wrapper that injects the Authorization header and normalises errors.
-// A 401 response means the token expired mid-session; it clears driveToken so the
-// next requireToken() call will re-authenticate before retrying.
+// A 401 response means the token expired mid-session; it clears the token so the
+// header button offers to sign in again.
 async function driveRequest(url, options = {}) {
   const resp = await fetch(url, {
     ...options,
     headers: { Authorization: `Bearer ${driveToken}`, ...(options.headers || {}) }
   });
   if (resp.status === 401) {
-    driveToken = null; updateDriveDot();
+    clearDriveToken(); updateDriveDot();
     const e = new Error('Token expired'); e.status = 401; throw e;
   }
   if (!resp.ok) { const e = new Error(await resp.text()); e.status = resp.status; throw e; }
@@ -1621,92 +1757,124 @@ async function readDriveFile(fileId) {
     { headers: { Authorization: `Bearer ${driveToken}` } }
   );
   if (resp.status === 401) {
-    driveToken = null; updateDriveDot();
+    clearDriveToken(); updateDriveDot();
     const e = new Error('Token expired'); e.status = 401; throw e;
   }
   if (!resp.ok) { const e = new Error(await resp.text()); e.status = resp.status; throw e; }
   return resp.json();
 }
 
-// Serialises appState to Drive. If driveFileId is cached, PATCHes in place.
-// If not (first save or file was deleted), searches by name before creating new.
-// quiet=true suppresses the success toast for background auto-saves.
-// retry=true allows one automatic re-auth attempt on a 401 before giving up.
-async function saveToDrive(quiet = false, retry = true) {
-  requireToken(async () => {
-    try {
-      const content = JSON.stringify(appState, null, 2);
-      // Resolve the file id if we don't have a cached one.
-      if (!driveFileId) {
-        const files = await searchDriveFiles('habit-tracker-data.json');
-        if (files.length) {
-          driveFileId = files[0].id;
-          localStorage.setItem('gdrive-file-id', driveFileId);
-        }
-      }
-      if (driveFileId) {
-        await patchDriveFile(driveFileId, content);
-      } else {
-        // File doesn't exist yet — create it and cache the new id.
-        const file = await createDriveFile('habit-tracker-data.json', content);
-        driveFileId = file.id;
-        localStorage.setItem('gdrive-file-id', driveFileId);
-      }
-      if (!quiet) showToast('Saved to Google Drive ✓');
-    } catch(e) {
-      if (e.status === 401 && retry) { driveToken = null; saveToDrive(quiet, false); return; }
-      if (e.status === 404) {
-        // Cached id is stale — clear it and retry (will search or create anew).
-        driveFileId = ''; localStorage.removeItem('gdrive-file-id');
-        saveToDrive(quiet, retry); return;
-      }
-      if (!quiet) showToast('Save failed: ' + e.message, true);
-    }
-  });
+// Three-way merge of two versions of appState against the version they both started
+// from. Walks objects key by key, so editing different habits or days on two devices
+// keeps both. Non-object values (strings, and whole arrays such as boatTodos or a
+// month's goals) take whichever side changed; if both changed, `mine` wins.
+// A key missing from the result means it was deleted. Keys are sorted so the same
+// data always serialises identically, which keeps the comparisons below reliable.
+function mergeState(base, mine, theirs) {
+  const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const same  = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (isObj(mine) && isObj(theirs)) {
+    const out = {};
+    const keys = new Set([...Object.keys(mine), ...Object.keys(theirs)]);
+    [...keys].sort().forEach(k => {
+      const merged = mergeState(isObj(base) ? base[k] : undefined, mine[k], theirs[k]);
+      if (merged !== undefined) out[k] = merged;
+    });
+    return out;
+  }
+  if (same(mine, base))   return theirs;
+  if (same(theirs, base)) return mine;
+  return mine;
 }
 
-// Downloads and applies the latest Drive data. Merges defensive defaults for
-// any appState keys added in newer app versions that an older saved file won't have.
-// quiet=true suppresses the success toast (used for background foreground-reloads).
-// Errors are always shown even in quiet mode so the user knows if sync is broken.
-async function loadFromDrive(retry = true, quiet = false) {
-  requireToken(async () => {
-    try {
-      let fileId = driveFileId;
-      if (!fileId) {
-        const files = await searchDriveFiles('habit-tracker-data.json');
-        if (!files.length) { if (!quiet) showToast('No Drive data found — starting fresh'); return; }
-        fileId = files[0].id;
-        driveFileId = fileId;
-        localStorage.setItem('gdrive-file-id', fileId);
+// Re-renders unless the user is typing, because render() would destroy the focused
+// input. In that case it waits until they leave the field.
+function renderWhenIdle() {
+  const active = document.activeElement;
+  if (active && active.matches('input, select, textarea')) {
+    active.addEventListener('blur', () => setTimeout(renderWhenIdle), { once: true });
+    return;
+  }
+  render();
+}
+
+// Syncs after a pause in editing, so a burst of taps makes one upload.
+function scheduleSync() {
+  updateDriveDot();
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => syncWithDrive(true), 2000);
+}
+
+// Fetches the Drive copy, merges it with this device, and uploads the result if it
+// differs. quiet=true suppresses the success toast and offline errors for background
+// syncs. retry=true allows one retry when a cached file id turns out to be stale.
+async function syncWithDrive(quiet = true, retry = true) {
+  clearTimeout(syncTimer);
+  if (!hasDriveToken()) { updateDriveDot(); return; }
+  if (syncInFlight) { syncQueued = true; return; }
+  syncInFlight = true;
+  let retryNow = false;
+  try {
+    // Resolve the file id if we don't have a cached one.
+    if (!driveFileId) {
+      const files = await searchDriveFiles('habit-tracker-data.json');
+      if (files.length) {
+        driveFileId = files[0].id;
+        localStorage.setItem('gdrive-file-id', driveFileId);
       }
-      const data = await readDriveFile(fileId);
-      if (!data.completions) throw new Error('Unrecognised file format');
-      appState = data;
-      // Defensive defaults: guard against older saved files missing newer keys.
-      if (!appState.running)         appState.running         = {};
-      if (!appState.boatMaintenance) appState.boatMaintenance = {};
-      if (!appState.boatTodos)       appState.boatTodos       = [];
-      if (!appState.monthlyGoals)    appState.monthlyGoals    = {};
-      save(); render();
-      if (!quiet) showToast('Loaded from Google Drive ✓');
-    } catch(e) {
-      if (e.status === 401 && retry) { driveToken = null; loadFromDrive(false, quiet); return; }
-      if (e.status === 404) {
-        // Cached id is stale — search by name before giving up.
-        driveFileId = ''; localStorage.removeItem('gdrive-file-id');
-        const found = await searchDriveFiles('habit-tracker-data.json');
-        if (found.length) {
-          driveFileId = found[0].id;
-          localStorage.setItem('gdrive-file-id', driveFileId);
-          loadFromDrive(false, quiet); return;
-        }
-        if (!quiet) showToast('No Drive data found — starting fresh'); return;
-      }
-      // Always surface errors so the user knows sync is broken, even in quiet mode.
+    }
+    const remote = driveFileId ? await readDriveFile(driveFileId) : null;
+    if (remote && !remote.completions) throw new Error('Unrecognised file format');
+
+    let merged = appState;
+    if (remote) {
+      const baseJson = localStorage.getItem(SYNC_BASE_KEY);
+      // First sync on this device: there's no shared history, so keep everything from
+      // both sides and let Drive win any conflict (arguments swapped on purpose). This
+      // stops a stale or empty local copy from wiping newer data on Drive.
+      merged = baseJson ? mergeState(JSON.parse(baseJson), appState, remote)
+                        : mergeState(undefined, remote, appState);
+    }
+    normalizeState(merged);
+
+    const mergedJson = JSON.stringify(merged);
+    if (mergedJson !== JSON.stringify(appState)) {
+      appState = merged;
+      saveLocal();
+      renderWhenIdle();
+    }
+    if (!remote) {
+      // File doesn't exist yet — create it and cache the new id.
+      const file = await createDriveFile('habit-tracker-data.json', mergedJson);
+      driveFileId = file.id;
+      localStorage.setItem('gdrive-file-id', driveFileId);
+    } else if (mergedJson !== JSON.stringify(remote)) {
+      await patchDriveFile(driveFileId, mergedJson);
+    }
+    // Only recorded after the upload succeeds, so a failed sync is simply redone later.
+    localStorage.setItem(SYNC_BASE_KEY, mergedJson);
+    if (!quiet) showToast('Synced with Google Drive ✓');
+  } catch(e) {
+    if (e.status === 404 && retry) {
+      // Cached id is stale — clear it and retry (will search or create anew).
+      driveFileId = ''; localStorage.removeItem('gdrive-file-id');
+      retryNow = true;
+    } else if (e.status === 401) {
+      clearDriveToken();
+      if (!quiet) showToast('Google session expired — tap Connect', true);
+    } else if (e instanceof TypeError) {
+      // fetch() rejects with TypeError when offline. Changes stay queued locally.
+      if (!quiet) showToast('Offline — changes will sync later', true);
+    } else {
+      // Always surface other errors so the user knows sync is broken, even in quiet mode.
       showToast('Drive sync failed: ' + e.message, true);
     }
-  });
+  } finally {
+    syncInFlight = false;
+    updateDriveDot();
+  }
+  if (retryNow) { syncWithDrive(quiet, false); return; }
+  if (syncQueued) { syncQueued = false; syncWithDrive(true); }
 }
 
 // Drive settings modal helpers — open/close and persist updated credentials.
@@ -1723,7 +1891,7 @@ function saveDriveSettings() {
   driveFolderId = document.getElementById('drive-folder-id-inp').value.trim();
   localStorage.setItem('gdrive-client-id', driveClientId);
   localStorage.setItem('gdrive-folder-id', driveFolderId);
-  driveToken = null; tokenClient = null; // reset auth state for the new client id
+  clearDriveToken(); tokenClient = null; // reset auth state for the new client id
   updateDriveDot();
   closeDriveModal();
   if (driveClientId) initTokenClient();
@@ -1744,37 +1912,24 @@ function showToast(msg, isError = false) {
 // ─── Lifecycle Event Listeners ────────────────────────────────────────────────
 
 // Cross-device sync strategy:
-//   hidden  → save immediately so any other device gets the latest data
-//   visible → reload silently so this device gets changes made elsewhere
-// driveClientId (not driveToken) is used as the guard for the reload so we attempt
-// re-auth even if the token expired while the app was in the background.
+//   hidden  → send anything unsent. iOS may suspend the page before this finishes,
+//             which is safe: the changes stay local and go on the next sync.
+//   visible → pick up changes made elsewhere, and redraw in case the day has rolled
+//             over while the app sat in the background.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden'  && driveToken && driveFileId) saveToDrive(true);
-  if (document.visibilityState === 'visible' && driveClientId)             loadFromDrive(true, true);
+  if (document.visibilityState === 'hidden' && hasUnsyncedChanges()) syncWithDrive(true);
+  if (document.visibilityState === 'visible') { renderWhenIdle(); syncWithDrive(true); }
 });
 
-// Last-resort save when the user closes the tab or navigates away.
-// keepalive: true tells the browser to complete the request even after the page
-// unloads — without it the fetch would be cancelled mid-flight.
-// This is intentionally fire-and-forget with no error handling.
-window.addEventListener('beforeunload', () => {
-  if (!driveToken || !driveFileId) return;
-  fetch(
-    `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=media`,
-    {
-      method:    'PATCH',
-      headers:   { Authorization: `Bearer ${driveToken}`, 'Content-Type': 'application/json' },
-      body:      JSON.stringify(appState, null, 2),
-      keepalive: true // required for requests that outlive the page
-    }
-  );
-});
+// Send queued changes as soon as the connection returns.
+window.addEventListener('online', () => syncWithDrive(true));
 
 // ─── Bootstrap ────────────────────────────────────────────────────────────────
 // load() reads localStorage and renders immediately so the UI appears instantly.
-// Google Drive data arrives asynchronously via onGsiLoaded() → loadFromDrive()
-// and overwrites the local snapshot once the network response completes.
+// Drive data then arrives asynchronously and is merged in if a sign-in is still valid.
 load();
+updateDriveDot();
+syncWithDrive(true);
 
 // ─── Swipe Navigation ─────────────────────────────────────────────────────────
 // Detects horizontal swipe gestures to navigate between tabs on touch devices.
@@ -1785,9 +1940,11 @@ load();
   document.addEventListener('touchstart', e => {
     x0 = e.touches[0].clientX;
     y0 = e.touches[0].clientY;
-    // Suppress tab-swipe when the touch starts inside a horizontally scrollable
-    // grid so the user can still scroll the date columns without changing tabs.
-    blocked = !!e.target.closest('.grid-wrap');
+    // Suppress tab-swipe when the touch starts inside a grid that actually scrolls
+    // sideways, so the user can still scroll the columns without changing tabs. The
+    // tab strip scrolls too, so it also never counts as a swipe.
+    const wrap = e.target.closest('.grid-wrap');
+    blocked = !!e.target.closest('.tabs') || !!(wrap && wrap.scrollWidth > wrap.clientWidth + 1);
   }, { passive: true }); // passive: true allows the browser to scroll without waiting for JS
 
   document.addEventListener('touchend', e => {
