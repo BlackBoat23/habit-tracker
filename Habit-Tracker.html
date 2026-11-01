@@ -174,7 +174,9 @@
   }
 
   /* -- Dashboard ---------------------------------------- */
-  .dash-header { margin-bottom: 1.5rem; }
+  .dash-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 1.5rem; }
+  .dash-year-nav { display: flex; align-items: center; gap: 8px; flex-shrink: 0; font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+  .dash-year-nav .nav-btn { padding: 5px 10px; }
   .dash-title-text { font-size: 22px; font-weight: 500; }
   .dash-date-text  { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
 
@@ -525,20 +527,17 @@ const BOAT_TASKS = [
 const _ESC = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' };
 function esc(s) { return String(s).replace(/[&<>"]/g, c => _ESC[c]); }
 
-// ─── Year Boundaries ─────────────────────────────────────────────────────────
-// The tracker is scoped to a single calendar year. All date navigation is clamped
-// so the 7-day window never starts before Jan 1 or ends after Dec 31.
-// YEAR_MAX_START is cached here (Dec 25) so clamp() doesn't create a new Date
-// object and call setDate() on every navigation button press.
-const YEAR           = 2026;
-const YEAR_START     = new Date(YEAR, 0,  1);  // 1 Jan  — earliest window start
-const YEAR_END       = new Date(YEAR, 11, 31); // 31 Dec
-const YEAR_MAX_START = new Date(YEAR, 11, 25); // 25 Dec — latest start (window ends 31 Dec)
+// ─── Date Range ──────────────────────────────────────────────────────────────
+// Tracking began in FIRST_YEAR and carries on indefinitely. Weeks always run Monday
+// to Sunday and may straddle New Year. The limits are worked out when needed rather
+// than stored, so they move on by themselves when the year changes.
+const FIRST_YEAR = 2026;
 
 let appState       = { completions: {}, running: {}, boatMaintenance: {}, boatTodos: [], monthlyGoals: {} };
 let activeTab      = 'dashy';
 let editingRunDate = null;
 let winStart   = defaultWindowStart();
+let dashYear   = null; // year shown in the dashboard totals; null follows the current year
 
 // ─── Date Helpers ─────────────────────────────────────────────────────────────
 
@@ -550,26 +549,30 @@ function dk(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// Computes the Monday that starts the current week, then clamps it within the year.
-// If the current year isn't YEAR (e.g., the app is opened in 2027), defaults to
-// the start of YEAR so the view is always meaningful.
-function defaultWindowStart() {
-  const t    = new Date();
-  const base = (t.getFullYear() === YEAR) ? new Date(t) : new Date(YEAR_START);
-  const dow  = base.getDay();
+// Returns midnight on the Monday of the week containing d.
+function mondayOf(d) {
+  const m   = new Date(d);
+  const dow = m.getDay();
+  m.setHours(0, 0, 0, 0);
   // Shift back to Monday: Sunday (0) goes back 6 days, other days go back (dow-1).
-  base.setDate(base.getDate() - (dow === 0 ? 6 : dow - 1));
-  return clamp(base);
+  m.setDate(m.getDate() - (dow === 0 ? 6 : dow - 1));
+  return m;
 }
 
-// Clamps a proposed window-start Date to [YEAR_START, YEAR_MAX_START].
-// Uses the pre-computed YEAR_MAX_START constant — avoids creating a new Date and
-// calling setDate() on every navigation press (old code did this every time).
+function defaultWindowStart() { return mondayOf(new Date()); }
+
+// Earliest week: the one containing 1 Jan of FIRST_YEAR.
+function minWindowStart() { return mondayOf(new Date(FIRST_YEAR, 0, 1)); }
+
+// Latest week: the one containing 31 Dec of the current year.
+function maxWindowStart() { return mondayOf(new Date(new Date().getFullYear(), 11, 31)); }
+
+// Clamps a proposed window-start Date to the earliest and latest weeks.
 function clamp(d) {
-  const s = new Date(d); // copy so we never mutate the caller's object
-  if (s < YEAR_START)     return new Date(YEAR_START);
-  if (s > YEAR_MAX_START) return new Date(YEAR_MAX_START);
-  return s;
+  const min = minWindowStart(), max = maxWindowStart();
+  if (d < min) return min;
+  if (d > max) return max;
+  return new Date(d);
 }
 
 // Returns an array of 7 consecutive Date objects starting from winStart.
@@ -651,7 +654,7 @@ function toggleCell(habitId, dateKey) {
 }
 
 // Shifts the 7-day window forward (dir=1) or backward (dir=-1) by one week,
-// then clamps the result so it never falls outside the year boundary.
+// then clamps the result so it never falls outside the available range.
 function navigate(dir) {
   const d = new Date(winStart);
   d.setDate(d.getDate() + dir * 7);
@@ -720,9 +723,21 @@ function importData(e) {
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
+// Moves the dashboard's yearly totals to another year, between FIRST_YEAR and now.
+function changeDashYear(dir) {
+  const curYear = new Date().getFullYear();
+  const year    = (dashYear ?? curYear) + dir;
+  if (year < FIRST_YEAR || year > curYear) return;
+  dashYear = year === curYear ? null : year;
+  render();
+}
+
 function renderDashboard() {
   const today   = new Date();
   const todayDk = dk(today);
+  const curYear   = today.getFullYear();
+  const statsYear = dashYear ?? curYear; // year used by the Running Goal and Exercise Hours cards
+  const isCurYear = statsYear === curYear;
 
   // Build the 7-day rolling window (today and the 6 days before it).
   const last7 = Array.from({ length: 7 }, (_, i) => {
@@ -767,7 +782,7 @@ function renderDashboard() {
   // ── Current month goals (for dashboard card) ───────────────────────────────
   // Uses today's actual month so the card always reflects the live month,
   // independent of which month is selected in the Goals tab.
-  const curMonthKey   = `${YEAR}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  const curMonthKey   = `${curYear}-${String(today.getMonth() + 1).padStart(2, '0')}`;
   const curMonthGoals = (appState.monthlyGoals || {})[curMonthKey] || [];
   const curMonthName  = MONTHS[today.getMonth()];
   const goalsDone     = curMonthGoals.filter(g => g.done).length;
@@ -780,21 +795,26 @@ function renderDashboard() {
   // ── Year-to-date running ────────────────────────────────────────────────────
   const RUN_GOAL  = 500; // annual km target
   const yearRunKm = Object.entries(running).reduce((s, [date, e]) =>
-    date.startsWith(`${YEAR}-`) ? s + (parseFloat(e.distance) || 0) : s, 0
+    date.startsWith(`${statsYear}-`) ? s + (parseFloat(e.distance) || 0) : s, 0
   );
   const yearRunPct    = Math.min(100, Math.round(yearRunKm / RUN_GOAL * 100));
   const yearRunRemain = Math.max(0, RUN_GOAL - yearRunKm).toFixed(1);
   // Count runs and compute average km per run for the year
   const yearRunCount  = Object.entries(running).filter(([date, e]) =>
-    date.startsWith(`${YEAR}-`) && parseFloat(e.distance) > 0
+    date.startsWith(`${statsYear}-`) && parseFloat(e.distance) > 0
   ).length;
   const yearAvgKm     = yearRunCount > 0 ? yearRunKm / yearRunCount : 0;
 
   // ── Pace calculation ────────────────────────────────────────────────────────
-  // Computes where you *should* be by today if progress were perfectly linear.
-  // Day 1 = Jan 1, Day 365 = Dec 31 (2026 is not a leap year).
-  const dayOfYear  = Math.max(1, Math.min(365, Math.floor((today - YEAR_START) / 86400000) + 1));
-  const paceKm     = (dayOfYear / 365) * RUN_GOAL;           // linear target for today
+  // Computes where you *should* be by today if progress were perfectly linear. A past
+  // year is complete, so its target is the whole goal. Midnight-to-midnight differences
+  // are rounded so a clock change doesn't shift the count, and leap years have 366 days.
+  const MS_DAY     = 86400000;
+  const daysInYear = Math.round((new Date(statsYear + 1, 0, 1) - new Date(statsYear, 0, 1)) / MS_DAY);
+  const dayOfYear  = isCurYear
+    ? Math.round((new Date(curYear, today.getMonth(), today.getDate()) - new Date(curYear, 0, 1)) / MS_DAY) + 1
+    : daysInYear;
+  const paceKm     = (dayOfYear / daysInYear) * RUN_GOAL;    // linear target for today
   const pacePct    = Math.min(100, Math.round(paceKm / RUN_GOAL * 100));
   const deltaKm    = yearRunKm - paceKm;                     // positive = ahead, negative = behind
   const isAhead    = deltaKm >= 0;
@@ -805,7 +825,7 @@ function renderDashboard() {
   // per exercise habit id into a plain object for O(1) reads when building the bars.
   const yearExMins = Object.fromEntries(HABITS.exercise.map(h => [h.id, 0]));
   Object.entries(appState.completions).forEach(([date, day]) => {
-    if (!date.startsWith(`${YEAR}-`)) return;
+    if (!date.startsWith(`${statsYear}-`)) return;
     HABITS.exercise.forEach(h => {
       if (day[h.id]) yearExMins[h.id] += parseInt(day[h.id]) || 0;
     });
@@ -825,6 +845,8 @@ function renderDashboard() {
       <span class="dash-pct" style="width:36px">${hrs}h</span>
     </div>`;
   }).join('');
+
+  const yearLabel = isCurYear ? 'year to date' : `full year ${statsYear}`;
 
   const summaryHtml = `<div class="dash-summary">
     <div class="dash-stat"><div class="dash-stat-val">${todayDone}/${YES_NO_HABITS.length}</div><div class="dash-stat-label">Habits today</div></div>
@@ -922,8 +944,16 @@ function renderDashboard() {
 
   return `
     <div class="dash-header">
-      <div class="dash-title-text">Dashy-Bees</div>
-      <div class="dash-date-text">${today.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', year:'numeric'})}</div>
+      <div>
+        <div class="dash-title-text">Dashy-Bees</div>
+        <div class="dash-date-text">${today.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', year:'numeric'})}</div>
+      </div>
+      ${curYear > FIRST_YEAR ? `
+      <div class="dash-year-nav" title="Year shown in Running Goal and Exercise Hours">
+        <button class="nav-btn" aria-label="Previous year" onclick="changeDashYear(-1)" ${statsYear > FIRST_YEAR ? '' : 'disabled'}>&#x2190;</button>
+        <span>${statsYear}</span>
+        <button class="nav-btn" aria-label="Next year" onclick="changeDashYear(1)" ${isCurYear ? 'disabled' : ''}>&#x2192;</button>
+      </div>` : ''}
     </div>
     ${summaryHtml}
     <div class="dash-grid">
@@ -936,7 +966,7 @@ function renderDashboard() {
         ${boozeRows}
       </div>
       <div class="dash-card" style="grid-column:1/-1">
-        <div class="dash-card-title">Running Goal <span class="dash-sub">year to date</span></div>
+        <div class="dash-card-title">Running Goal <span class="dash-sub">${yearLabel}</span></div>
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
           <div><span class="dash-big-num">${yearRunKm.toFixed(1)}</span><span class="dash-num-unit"> km</span></div>
           <div><span class="dash-big-num" style="font-size:16px;color:${paceColor}">${yearRunPct}%</span><span class="dash-num-unit"> of ${RUN_GOAL} km goal</span></div>
@@ -949,7 +979,7 @@ function renderDashboard() {
             <span style="font-size:15px;font-weight:700;color:var(--text)">${yearAvgKm.toFixed(1)}</span>
           </div>
           <div style="flex:1"></div>
-          <span class="pace-badge ${isAhead ? 'ahead' : 'behind'}">${isAhead ? '▲' : '▼'} ${Math.abs(deltaKm).toFixed(1)} km ${isAhead ? 'ahead' : 'behind'} pace</span>
+          <span class="pace-badge ${isAhead ? 'ahead' : 'behind'}">${isAhead ? '▲' : '▼'} ${Math.abs(deltaKm).toFixed(1)} km ${isCurYear ? (isAhead ? 'ahead of pace' : 'behind pace') : (isAhead ? 'over goal' : 'short of goal')}</span>
         </div>
         <!-- Progress bar: coloured fill = actual km, grey line = where pace expects you today -->
         <div class="pace-track">
@@ -968,7 +998,7 @@ function renderDashboard() {
           <div style="display:flex;align-items:center;gap:5px;flex:1;justify-content:center">
             <div style="width:2px;height:18px;background:var(--text-secondary);border-radius:1px;flex-shrink:0"></div>
             <div>
-              <div style="font-weight:600;color:var(--text)">Pace today</div>
+              <div style="font-weight:600;color:var(--text)">${isCurYear ? 'Pace today' : 'Year end'}</div>
               <div style="color:var(--text-secondary)">${paceKm.toFixed(1)} km</div>
             </div>
           </div>
@@ -981,11 +1011,11 @@ function renderDashboard() {
         </div>
       </div>
       <div class="dash-card" style="grid-column:1/-1">
-        <div class="dash-card-title">Exercise Hours <span class="dash-sub">year to date &middot; ${yearExTotalHrs} hrs total</span></div>
+        <div class="dash-card-title">Exercise Hours <span class="dash-sub">${yearLabel} &middot; ${yearExTotalHrs} hrs total</span></div>
         ${yearExRows || '<span class="dash-empty">No data yet</span>'}
       </div>
       <div class="dash-card" style="grid-column:1/-1">
-        <div class="dash-card-title">Monthly Goals <span class="dash-sub">${curMonthName} ${YEAR}</span></div>
+        <div class="dash-card-title">Monthly Goals <span class="dash-sub">${curMonthName} ${curYear}</span></div>
         ${goalsTotal > 0 ? `
         <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:10px">
           <span class="dash-big-num" style="color:${goalsColor}">${goalsDone}</span>
@@ -1119,35 +1149,32 @@ function toggleRunType(dateKey) {
 
 // ─── Monthly Goals Tab ────────────────────────────────────────────────────────
 
-// Goals are available from April (index 3) to December (index 11) of YEAR.
-// Each month key is 'YYYY-MM'; stored in appState.monthlyGoals[key] as an
-// array of { text: string, done: boolean } objects, capped at MAX_GOALS per month.
-const MAX_GOALS   = 5;
-const GOAL_MONTHS = Array.from({ length: 9 }, (_, i) => {
-  const mIdx = i + 3; // 3 = April … 11 = December
-  return { key: `${YEAR}-${String(mIdx + 1).padStart(2, '0')}`, label: MONTHS[mIdx] };
-});
+// Each month key is 'YYYY-MM'; stored in appState.monthlyGoals[key] as an array of
+// { text: string, done: boolean } objects, capped at MAX_GOALS per month. Goals can be
+// set for any year from FIRST_YEAR up to next year, so January can be planned ahead.
+const MAX_GOALS = 5;
+
+function goalMonthKey(year, mIdx) { return `${year}-${String(mIdx + 1).padStart(2, '0')}`; }
 
 // Session variable: which month is currently visible in the Goals tab.
-// Initialised to the current month (clamped to Apr–Dec), or April if earlier.
-let activeGoalsMonth = (() => {
-  const now  = new Date();
-  const mIdx = now.getFullYear() === YEAR ? Math.max(3, Math.min(11, now.getMonth())) : 3;
-  return `${YEAR}-${String(mIdx + 1).padStart(2, '0')}`;
-})();
+let activeGoalsMonth = goalMonthKey(new Date().getFullYear(), new Date().getMonth());
 
 // Renders the Goals tab: a month-selector pill nav followed by up to MAX_GOALS
 // editable goal rows. Each row has a checkbox, a text input, and a delete button.
 function renderGoals() {
   const monthGoals = (appState.monthlyGoals || {})[activeGoalsMonth] || [];
-  const monthLabel = GOAL_MONTHS.find(m => m.key === activeGoalsMonth)?.label || '';
+  const goalsYear  = Number(activeGoalsMonth.slice(0, 4));
+  const goalsMIdx  = Number(activeGoalsMonth.slice(5, 7)) - 1;
+  const monthLabel = MONTHS[goalsMIdx];
+  const maxYear    = new Date().getFullYear() + 1;
   const doneCount  = monthGoals.filter(g => g.done).length;
   const canAdd     = monthGoals.length < MAX_GOALS;
 
-  const monthNav = GOAL_MONTHS.map(({ key, label }) =>
-    `<button class="goals-month-btn${key === activeGoalsMonth ? ' active' : ''}"
-             onclick="switchGoalsMonth('${key}')">${label}</button>`
-  ).join('');
+  const monthNav = MONTHS.map((label, mIdx) => {
+    const key = goalMonthKey(goalsYear, mIdx);
+    return `<button class="goals-month-btn${key === activeGoalsMonth ? ' active' : ''}"
+             onclick="switchGoalsMonth('${key}')">${label}</button>`;
+  }).join('');
 
   const goalRows = monthGoals.map((g, i) => `
     <div class="goals-row${g.done ? ' done' : ''}">
@@ -1164,7 +1191,12 @@ function renderGoals() {
   return `
     <div style="margin-bottom:1.25rem">
       <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:3px">Monthly Goals</div>
-      <div style="font-size:13px;color:var(--text-secondary)">Up to ${MAX_GOALS} goals per month &middot; ${YEAR}</div>
+      <div style="font-size:13px;color:var(--text-secondary)">Up to ${MAX_GOALS} goals per month</div>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" aria-label="Previous year" onclick="changeGoalsYear(-1)" ${goalsYear > FIRST_YEAR ? '' : 'disabled'}>&#x2190; Prev</button>
+      <span class="nav-label">${goalsYear}</span>
+      <button class="nav-btn" aria-label="Next year" onclick="changeGoalsYear(1)" ${goalsYear < maxYear ? '' : 'disabled'}>Next &#x2192;</button>
     </div>
     <div class="goals-month-nav">${monthNav}</div>
     <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:12px">
@@ -1182,6 +1214,14 @@ function renderGoals() {
 // Switches the visible month in the Goals tab without affecting appState.
 function switchGoalsMonth(key) {
   activeGoalsMonth = key;
+  render();
+}
+
+// Moves the Goals tab to the same month of another year.
+function changeGoalsYear(dir) {
+  const year = Number(activeGoalsMonth.slice(0, 4)) + dir;
+  if (year < FIRST_YEAR || year > new Date().getFullYear() + 1) return;
+  activeGoalsMonth = goalMonthKey(year, Number(activeGoalsMonth.slice(5, 7)) - 1);
   render();
 }
 
@@ -1373,15 +1413,18 @@ function render() {
   });
 
   // Build the "Apr 7 – 13, 2026" range label for the navigation row.
-  // Cross-month windows (e.g. "Mar 30 – Apr 5") show both month names.
+  // Cross-month windows (e.g. "Mar 30 – Apr 5") show both month names, and weeks
+  // spanning New Year (e.g. "Dec 28, 2026 – Jan 3, 2027") show both years.
   const first = dates[0], last = dates[6];
-  const rangeLabel = first.getMonth() === last.getMonth()
-    ? `${MONTHS[first.getMonth()]} ${first.getDate()} &ndash; ${last.getDate()}, ${YEAR}`
-    : `${MONTHS[first.getMonth()]} ${first.getDate()} &ndash; ${MONTHS[last.getMonth()]} ${last.getDate()}, ${YEAR}`;
+  const rangeLabel = first.getFullYear() !== last.getFullYear()
+    ? `${MONTHS[first.getMonth()]} ${first.getDate()}, ${first.getFullYear()} &ndash; ${MONTHS[last.getMonth()]} ${last.getDate()}, ${last.getFullYear()}`
+    : first.getMonth() === last.getMonth()
+      ? `${MONTHS[first.getMonth()]} ${first.getDate()} &ndash; ${last.getDate()}, ${last.getFullYear()}`
+      : `${MONTHS[first.getMonth()]} ${first.getDate()} &ndash; ${MONTHS[last.getMonth()]} ${last.getDate()}, ${last.getFullYear()}`;
 
-  // Disable Prev/Next buttons at the year boundaries using the cached YEAR_MAX_START.
-  const canPrev = winStart > YEAR_START;
-  const canNext = winStart < YEAR_MAX_START;
+  // Disable Prev/Next buttons at the ends of the available range.
+  const canPrev = winStart > minWindowStart();
+  const canNext = winStart < maxWindowStart();
 
   // Restores the horizontal scroll position after innerHTML replacement.
   // Defined here so it closes over savedScroll without needing a parameter.
