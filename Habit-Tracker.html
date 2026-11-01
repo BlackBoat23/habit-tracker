@@ -279,6 +279,18 @@
   .dash-goal-text { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dash-goal-text.done { text-decoration: line-through; color: var(--text-tertiary); }
 
+  /* -- Workouts tab ------------------------------------- */
+  .workout-table { width: 100%; border-collapse: collapse; }
+  .workout-table { min-width: 900px; }
+  .workout-td { padding: 8px 12px; border-bottom: 0.5px solid var(--border); vertical-align: middle; }
+  .workout-set-th { width: 118px; padding-left: 6px; padding-right: 6px; }
+  .workout-sub { display: block; font-size: 10px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .workout-set-td { padding-left: 6px; padding-right: 6px; }
+  .workout-set { display: flex; align-items: center; gap: 3px; }
+  .workout-set .boat-todo-inp { flex: 1; min-width: 0; border-color: var(--border-strong); text-align: center; padding-left: 2px; padding-right: 2px; }
+  .workout-set-label, .workout-unit { display: none; font-size: 12px; color: var(--text-secondary); flex-shrink: 0; }
+  .workout-times { font-size: 12px; color: var(--text-tertiary); flex-shrink: 0; }
+
   /* -- Boat tab ----------------------------------------- */
   .boat-section { margin-bottom: 1.75rem; }
   .boat-section-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
@@ -312,7 +324,7 @@
   html { -webkit-text-size-adjust: 100%; }
   body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
-  /* Six tabs don't fit on a phone: scroll them sideways rather than widening the page. */
+  /* The tabs don't all fit on a phone: scroll them sideways rather than widening the page. */
   .tabs { position: relative; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .tabs::-webkit-scrollbar { display: none; }
   .tab { flex-shrink: 0; white-space: nowrap; margin-bottom: 0; }
@@ -362,6 +374,23 @@
 
     .run-th, .run-date-cell, .run-dist-cell, .run-type-cell { padding-left: 10px; padding-right: 10px; min-width: 0; }
     .run-dist-input { width: 72px; }
+
+    /* Workout rows stack: date and delete, then the workout, then one line per set.
+       The table header is hidden here, so each set line carries its own labels. */
+    .workout-table { min-width: 0; }
+    .workout-table thead { display: none; }
+    .workout-table, .workout-table tbody { display: block; }
+    .workout-table tr { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; padding: 10px; border-bottom: 0.5px solid var(--border); }
+    .workout-td { display: block; padding: 0; border: none; min-width: 0; }
+    .workout-td[colspan] { grid-column: 1 / -1; padding: 8px; }
+    .workout-td:nth-child(1):not([colspan]) { grid-column: 1; grid-row: 1; }
+    .workout-td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+    .workout-td:last-child:not([colspan]) { grid-column: 2; grid-row: 1; }
+    .workout-set-td { grid-column: 1 / -1; }
+    .workout-td .boat-todo-inp { border-color: var(--border-strong); }
+    .workout-set { gap: 6px; }
+    .workout-set-label { display: block; width: 38px; }
+    .workout-unit { display: block; }
 
     /* Boat tables become stacked rows, one task per block. */
     .boat-maint-table thead, .boat-todos-table thead { display: none; }
@@ -414,6 +443,7 @@
     <button class="tab active" onclick="switchTab('dashy')">Dashy-Bees</button>
     <button class="tab" onclick="switchTab('daily')">Daily Habits</button>
     <button class="tab" onclick="switchTab('exercise')">Exercise</button>
+    <button class="tab" onclick="switchTab('workouts')">Workouts</button>
     <button class="tab" onclick="switchTab('running')">Running</button>
     <button class="tab" onclick="switchTab('boat')">Boat</button>
     <button class="tab" onclick="switchTab('goals')">Goals</button>
@@ -598,6 +628,7 @@ function normalizeState(s) {
   if (!s.boatMaintenance) s.boatMaintenance = {};
   if (!s.boatTodos)       s.boatTodos       = [];
   if (!s.monthlyGoals)    s.monthlyGoals    = {};
+  if (!s.workouts)        s.workouts        = {};
 }
 
 // Reads the saved state from localStorage and kicks off the initial render.
@@ -665,7 +696,7 @@ function navigate(dir) {
 // Defines the left-to-right tab order used by both the swipe gesture handler
 // and the prev/next navigation arrows. To add a new tab, append its id here
 // AND add a matching <button class="tab"> in the HTML.
-const TAB_ORDER = ['dashy', 'daily', 'exercise', 'running', 'boat', 'goals'];
+const TAB_ORDER = ['dashy', 'daily', 'exercise', 'workouts', 'running', 'boat', 'goals'];
 
 // Switches the active tab and optionally plays a slide animation.
 // dir=1 slides in from the right (swiping left → moving forward in TAB_ORDER).
@@ -1147,6 +1178,121 @@ function toggleRunType(dateKey) {
   save(); render();
 }
 
+// ─── Workouts Tab ─────────────────────────────────────────────────────────────
+
+// Suggestions for the workout dropdown. Anything typed that isn't listed here is
+// remembered, because names already used in appState.workouts join the list.
+const WORKOUT_PRESETS = [
+  'Barbell Row', 'Bench Press', 'Bicep Curl', 'Deadlift', 'Dumbbell Press', 'Lat Pulldown',
+  'Leg Curl', 'Leg Press', 'Lunge', 'Overhead Press', 'Pull-Up', 'Squat', 'Tricep Extension'
+];
+
+const WORKOUT_SETS = [1, 2, 3, 4, 5]; // set numbers available on each workout row
+
+// Returns the rows dated within the given date keys, oldest first. Each row is stored
+// as appState.workouts[id] = { date, exercise, sets: { 1: { weight, reps }, ... } }.
+// Using ids and set numbers as keys rather than arrays lets mergeState combine rows
+// and individual sets entered on two devices between syncs.
+// Ids begin with a timestamp, so sorting by id keeps rows in the order they were added.
+function workoutRows(dateKeys) {
+  return Object.entries(appState.workouts || {})
+    .filter(([, w]) => dateKeys.includes(w.date))
+    .map(([id, w]) => ({ id, ...w }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+}
+
+// Presets plus every name used so far, ignoring differences in capitalisation.
+function workoutNames() {
+  const names = new Map();
+  [...WORKOUT_PRESETS, ...Object.values(appState.workouts || {}).map(w => (w.exercise || '').trim())]
+    .forEach(n => { if (n && !names.has(n.toLowerCase())) names.set(n.toLowerCase(), n); });
+  return [...names.values()].sort((a, b) => a.localeCompare(b));
+}
+
+// Builds the workout table for the current 7-day window. The workout field is a text
+// input tied to a <datalist>, which gives a dropdown that can also be typed into.
+// Each row has a weight and rep count for every set; unused sets are simply left blank.
+function renderWorkouts(dates) {
+  const rows = workoutRows(dates.map(dk)).map(w => {
+    const setCells = WORKOUT_SETS.map(n => {
+      const set = (w.sets || {})[n] || {};
+      return `<td class="workout-td workout-set-td">
+        <div class="workout-set">
+          <span class="workout-set-label">Set ${n}</span>
+          <input class="boat-todo-inp" id="w-${w.id}-${n}-weight" aria-label="Set ${n} weight in kg" inputmode="decimal" value="${esc(set.weight || '')}" placeholder="kg" oninput="updateWorkoutSet('${w.id}',${n},'weight',this.value)" />
+          <span class="workout-unit">kg</span>
+          <span class="workout-times">&times;</span>
+          <input class="boat-todo-inp" id="w-${w.id}-${n}-reps" aria-label="Set ${n} reps" inputmode="numeric" value="${esc(set.reps || '')}" placeholder="reps" oninput="updateWorkoutSet('${w.id}',${n},'reps',this.value)" />
+          <span class="workout-unit">reps</span>
+        </div>
+      </td>`;
+    }).join('');
+    return `<tr>
+      <td class="workout-td"><input type="date" class="boat-todo-inp" aria-label="Date" value="${esc(w.date)}" onchange="updateWorkout('${w.id}','date',this.value)" /></td>
+      <td class="workout-td"><input class="boat-todo-inp" id="w-ex-${w.id}" aria-label="Workout" list="workout-names" value="${esc(w.exercise || '')}" placeholder="Choose or type..." oninput="updateWorkout('${w.id}','exercise',this.value)" /></td>
+      ${setCells}
+      <td class="workout-td" style="text-align:center"><button class="boat-del-btn" onclick="deleteWorkout('${w.id}')" title="Delete" aria-label="Delete workout">&#x2717;</button></td>
+    </tr>`;
+  }).join('');
+
+  const empty = `<tr><td class="workout-td" colspan="${WORKOUT_SETS.length + 3}" style="color:var(--text-tertiary);font-size:13px;text-align:center;padding:16px">No workouts this week &#x2014; add one below</td></tr>`;
+
+  return `<div class="grid-wrap">
+      <table class="workout-table">
+        <thead><tr>
+          <th class="boat-todo-th" style="width:150px">Date</th>
+          <th class="boat-todo-th">Workout</th>
+          ${WORKOUT_SETS.map(n => `<th class="boat-todo-th workout-set-th">Set ${n}<span class="workout-sub">kg &times; reps</span></th>`).join('')}
+          <th class="boat-todo-th" style="width:44px"></th>
+        </tr></thead>
+        <tbody>${rows || empty}</tbody>
+      </table>
+    </div>
+    <datalist id="workout-names">${workoutNames().map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+    <button class="boat-add-btn" onclick="addWorkout()">+ Add Workout</button>`;
+}
+
+// Adds a blank workout dated today, or the first day shown when viewing another week.
+function addWorkout() {
+  const dateKeys = windowDates().map(dk);
+  const todayDk  = dk(new Date());
+  const date     = dateKeys.includes(todayDk) ? todayDk : dateKeys[0];
+  const id       = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  appState.workouts[id] = { date, exercise: '', sets: {} };
+  save(); render();
+  const inp = document.getElementById('w-ex-' + id);
+  if (inp) inp.focus();
+}
+
+// Patches the date or workout name. Text saves on every keystroke, without a re-render
+// so focus stays put, because iOS can suspend the app before a field loses focus.
+// A new date re-renders because the row may now belong in another week.
+function updateWorkout(id, field, value) {
+  if (!appState.workouts?.[id]) return;
+  appState.workouts[id][field] = value;
+  save();
+  if (field === 'date') render();
+}
+
+// Patches the weight or reps of one set. Clearing a field removes it, and a set with
+// nothing left is removed too, keeping appState compact as elsewhere in the app.
+function updateWorkoutSet(id, n, field, value) {
+  const w = appState.workouts?.[id];
+  if (!w) return;
+  if (!w.sets)    w.sets    = {};
+  if (!w.sets[n]) w.sets[n] = {};
+  if (value.trim()) w.sets[n][field] = value.trim();
+  else              delete w.sets[n][field];
+  if (!Object.keys(w.sets[n]).length) delete w.sets[n];
+  save();
+}
+
+function deleteWorkout(id) {
+  if (!appState.workouts) return;
+  delete appState.workouts[id];
+  save(); render();
+}
+
 // ─── Monthly Goals Tab ────────────────────────────────────────────────────────
 
 // Each month key is 'YYYY-MM'; stored in appState.monthlyGoals[key] as an array of
@@ -1448,6 +1594,18 @@ function render() {
 
   if (activeTab === 'goals') {
     document.getElementById('view-content').innerHTML = renderGoals();
+    return;
+  }
+
+  if (activeTab === 'workouts') {
+    document.getElementById('view-content').innerHTML = `
+      <div class="nav-row">
+        <button class="nav-btn" onclick="navigate(-1)" ${canPrev ? '' : 'disabled'}>&#x2190; Prev</button>
+        <span class="nav-label">${rangeLabel}</span>
+        <button class="nav-btn" onclick="navigate(1)" ${canNext ? '' : 'disabled'}>Next &#x2192;</button>
+      </div>
+      ${renderWorkouts(dates)}`;
+    restoreScroll();
     return;
   }
 
