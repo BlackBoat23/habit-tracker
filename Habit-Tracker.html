@@ -255,24 +255,32 @@
     .pace-badge.behind { background: #450a0a; color: #f87171; }
   }
 
-  /* -- Monthly Goals tab -------------------------------- */
-  .goals-month-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
-  .goals-month-btn { padding: 5px 14px; font-size: 13px; border-radius: var(--radius-md); border: 0.5px solid var(--border-strong); background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer; transition: background 0.1s, color 0.1s; }
-  .goals-month-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .goals-month-btn:hover:not(.active) { background: var(--border); color: var(--text); }
-  .goals-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
-  .goals-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--bg-secondary); border-radius: var(--radius-md); border: 0.5px solid var(--border); transition: opacity 0.15s; }
-  .goals-row.done { opacity: 0.55; }
-  .goals-check { width: 20px; height: 20px; border-radius: 4px; border: 1.5px solid var(--border-strong); background: var(--bg); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--cell-yes-text); transition: background 0.1s; }
-  .goals-check.checked { background: var(--cell-yes-bg); border-color: var(--cell-yes-text); }
-  .goals-inp { flex: 1; font-size: 14px; border: none; background: transparent; color: var(--text); outline: none; font-family: inherit; min-width: 0; }
-  .goals-inp.done-text { text-decoration: line-through; color: var(--text-tertiary); }
-  .goals-del { background: none; border: none; cursor: pointer; color: var(--text-tertiary); font-size: 16px; padding: 2px 6px; border-radius: var(--radius-md); flex-shrink: 0; line-height: 1; }
-  .goals-del:hover { background: var(--cell-no-bg); color: var(--cell-no-text); }
-  .goals-add-btn { padding: 8px 18px; font-size: 13px; border-radius: var(--radius-md); border: 0.5px solid var(--border-strong); background: var(--bg-secondary); color: var(--text); cursor: pointer; }
-  .goals-add-btn:hover:not(:disabled) { background: var(--border); }
-  .goals-add-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-  .goals-empty { font-size: 13px; color: var(--text-tertiary); padding: 28px 0; text-align: center; }
+  /* -- Tasks tab -------------------------------------- */
+  .tasks-month-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .tasks-month-btn { padding: 5px 14px; font-size: 13px; border-radius: var(--radius-md); border: 0.5px solid var(--border-strong); background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer; transition: background 0.1s, color 0.1s; }
+  .tasks-month-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tasks-month-btn:hover:not(.active) { background: var(--border); color: var(--text); }
+  .task-col-tabs { display: none; }
+  .task-matrix { width: 100%; min-width: 760px; border-collapse: collapse; table-layout: fixed; }
+  .task-corner { width: 92px; background: var(--bg-secondary); border-bottom: 0.5px solid var(--border-strong); }
+  .task-col-head { font-size: 11px; font-weight: 500; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; padding: 10px; text-align: left; background: var(--bg-secondary); border-bottom: 0.5px solid var(--border-strong); border-left: 0.5px solid var(--border); }
+  .task-row-head { font-size: 13px; font-weight: 600; color: var(--text); text-align: left; vertical-align: top; padding: 12px 10px; border-bottom: 0.5px solid var(--border); background: var(--bg-secondary); }
+  .task-cell { vertical-align: top; padding: 6px; height: 96px; border-bottom: 0.5px solid var(--border); border-left: 0.5px solid var(--border); transition: background 0.1s; }
+  .task-cell.drop { background: var(--accent-muted); }
+  .task-item { display: flex; align-items: center; gap: 4px; padding: 3px 2px; border-radius: var(--radius-md); }
+  .task-item[draggable="true"] { cursor: grab; }
+  .task-item:hover { background: var(--bg-secondary); }
+  .task-item.done .task-inp { text-decoration: line-through; color: var(--text-tertiary); }
+  .task-check { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--border-strong); background: var(--bg); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--cell-yes-text); }
+  .task-check.checked { background: var(--cell-yes-bg); border-color: var(--cell-yes-text); }
+  .task-inp { flex: 1; min-width: 0; font-size: 13px; border: none; background: transparent; color: var(--text); outline: none; font-family: inherit; padding: 3px 2px; }
+  .task-move { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; flex-shrink: 0; border: none; border-radius: var(--radius-md); background: transparent; color: var(--text-tertiary); font-size: 14px; text-align: center; text-align-last: center; cursor: pointer; padding: 0; }
+  .task-move:hover { background: var(--border); color: var(--text); }
+  .task-del { background: none; border: none; cursor: pointer; color: var(--text-tertiary); font-size: 14px; width: 24px; height: 24px; border-radius: var(--radius-md); flex-shrink: 0; line-height: 1; padding: 0; }
+  .task-del:hover { background: var(--cell-no-bg); color: var(--cell-no-text); }
+  .task-add { width: 100%; font-size: 13px; padding: 5px 6px; margin-top: 2px; border: 0.5px dashed transparent; border-radius: var(--radius-md); background: transparent; color: var(--text); outline: none; font-family: inherit; }
+  .task-add::placeholder { color: var(--text-tertiary); }
+  .task-add:hover, .task-add:focus { border-color: var(--border-strong); background: var(--bg); }
   /* Dashboard mini goal list */
   .dash-goal-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
   .dash-goal-icon { font-size: 14px; flex-shrink: 0; width: 18px; text-align: center; }
@@ -339,10 +347,11 @@
     input, select, textarea { font-size: 16px !important; }
     .hdr-btn { min-height: 36px; }
     .nav-btn { min-height: 40px; }
-    .goals-check { width: 28px; height: 28px; font-size: 15px; }
-    .goals-del, .boat-del-btn { min-width: 36px; min-height: 36px; }
+    .task-check { width: 26px; height: 26px; font-size: 14px; }
+    .task-move, .task-del { width: 36px; height: 36px; }
+    .boat-del-btn { min-width: 36px; min-height: 36px; }
     .boat-date-input { min-height: 36px; min-width: 140px; }
-    .boat-done-btn, .goals-month-btn { min-height: 36px; }
+    .boat-done-btn, .tasks-month-btn, .task-col-tab { min-height: 36px; }
   }
 
   /* MacBook: use the extra width. The Running card moves up beside the other two
@@ -374,6 +383,20 @@
 
     .run-th, .run-date-cell, .run-dist-cell, .run-type-cell { padding-left: 10px; padding-right: 10px; min-width: 0; }
     .run-dist-input { width: 72px; }
+
+    /* Tasks: the 4 x 4 matrix doesn't fit, so show one time-frame column at a time,
+       picked with tabs, with the four areas stacked as sections. */
+    .task-col-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 12px; }
+    .task-col-tab { font-size: 12px; padding: 6px 2px; border-radius: var(--radius-md); border: 0.5px solid var(--border-strong); background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer; }
+    .task-col-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .task-count { display: inline-block; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--border-strong); font-size: 10px; }
+    .task-col-tab.active .task-count { background: rgba(255,255,255,0.3); }
+    .task-matrix { min-width: 0; }
+    .task-matrix thead { display: none; }
+    .task-matrix, .task-matrix tbody, .task-matrix tr { display: block; }
+    .task-row-head { display: block; padding: 10px 10px 4px; }
+    .task-cell { display: block; height: auto; border-left: none; padding: 2px 6px 8px; }
+    .task-off { display: none; }
 
     /* Workout rows stack: date and delete, then the workout, then one line per set.
        The table header is hidden here, so each set line carries its own labels. */
@@ -446,7 +469,7 @@
     <button class="tab" onclick="switchTab('workouts')">Workouts</button>
     <button class="tab" onclick="switchTab('running')">Running</button>
     <button class="tab" onclick="switchTab('boat')">Boat</button>
-    <button class="tab" onclick="switchTab('goals')">Goals</button>
+    <button class="tab" onclick="switchTab('tasks')">Tasks</button>
   </div>
 
   <div id="view-content"></div>
@@ -628,6 +651,7 @@ function normalizeState(s) {
   if (!s.boatMaintenance) s.boatMaintenance = {};
   if (!s.boatTodos)       s.boatTodos       = [];
   if (!s.monthlyGoals)    s.monthlyGoals    = {};
+  if (!s.tasks)           s.tasks           = migrateGoalsToTasks(s.monthlyGoals);
   if (!s.workouts)        s.workouts        = {};
 }
 
@@ -696,7 +720,7 @@ function navigate(dir) {
 // Defines the left-to-right tab order used by both the swipe gesture handler
 // and the prev/next navigation arrows. To add a new tab, append its id here
 // AND add a matching <button class="tab"> in the HTML.
-const TAB_ORDER = ['dashy', 'daily', 'exercise', 'workouts', 'running', 'boat', 'goals'];
+const TAB_ORDER = ['dashy', 'daily', 'exercise', 'workouts', 'running', 'boat', 'tasks'];
 
 // Switches the active tab and optionally plays a slide animation.
 // dir=1 slides in from the right (swiping left → moving forward in TAB_ORDER).
@@ -810,18 +834,18 @@ function renderDashboard() {
     return streak;
   }));
 
-  // ── Current month goals (for dashboard card) ───────────────────────────────
+  // ── Current month tasks (for dashboard card) ───────────────────────────────
   // Uses today's actual month so the card always reflects the live month,
-  // independent of which month is selected in the Goals tab.
+  // independent of which month is selected in the Tasks tab.
   const curMonthKey   = `${curYear}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-  const curMonthGoals = (appState.monthlyGoals || {})[curMonthKey] || [];
+  const curMonthTasks = monthTasks(curMonthKey);
   const curMonthName  = MONTHS[today.getMonth()];
-  const goalsDone     = curMonthGoals.filter(g => g.done).length;
-  const goalsTotal    = curMonthGoals.length;
-  // Show percentage relative to goals actually set (not MAX_GOALS) so an empty
-  // month shows 0% rather than misleadingly reporting full completion.
-  const goalsPct      = goalsTotal > 0 ? Math.round(goalsDone / goalsTotal * 100) : 0;
-  const goalsColor    = goalsPct === 100 ? '#22c55e' : '#0369a1';
+  const tasksDone     = curMonthTasks.filter(t => t.done).length;
+  const tasksTotal    = curMonthTasks.length;
+  const tasksPct      = tasksTotal > 0 ? Math.round(tasksDone / tasksTotal * 100) : 0;
+  const tasksColor    = tasksPct === 100 ? '#22c55e' : '#0369a1';
+  const todayTasks    = curMonthTasks.filter(t => t.col === 'today');
+  const rowLabel      = id => (TASK_ROWS.find(r => r.id === id) || {}).label || '';
 
   // ── Year-to-date running ────────────────────────────────────────────────────
   const RUN_GOAL  = 500; // annual km target
@@ -1046,23 +1070,25 @@ function renderDashboard() {
         ${yearExRows || '<span class="dash-empty">No data yet</span>'}
       </div>
       <div class="dash-card" style="grid-column:1/-1">
-        <div class="dash-card-title">Monthly Goals <span class="dash-sub">${curMonthName} ${curYear}</span></div>
-        ${goalsTotal > 0 ? `
+        <div class="dash-card-title">Tasks <span class="dash-sub">${curMonthName} ${curYear}</span></div>
+        ${tasksTotal > 0 ? `
         <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:10px">
-          <span class="dash-big-num" style="color:${goalsColor}">${goalsDone}</span>
-          <span class="dash-num-unit">/ ${goalsTotal} goals complete</span>
+          <span class="dash-big-num" style="color:${tasksColor}">${tasksDone}</span>
+          <span class="dash-num-unit">/ ${tasksTotal} tasks complete</span>
           <div style="flex:1"></div>
-          <span style="font-size:14px;font-weight:600;color:${goalsColor}">${goalsPct}%</span>
+          <span style="font-size:14px;font-weight:600;color:${tasksColor}">${tasksPct}%</span>
         </div>
         <div class="dash-bar-track" style="height:8px;margin-bottom:14px">
-          <div class="dash-bar-fill" style="width:${goalsPct}%;background:${goalsColor};border-radius:4px"></div>
+          <div class="dash-bar-fill" style="width:${tasksPct}%;background:${tasksColor};border-radius:4px"></div>
         </div>
-        ${curMonthGoals.map(g => `
+        <div class="dash-sub" style="margin:0 0 8px">Today</div>
+        ${todayTasks.length ? todayTasks.map(t => `
         <div class="dash-goal-row">
-          <span class="dash-goal-icon" style="color:${g.done ? 'var(--cell-yes-text)' : 'var(--text-tertiary)'}">${g.done ? '&#x2713;' : '&#x25CB;'}</span>
-          <span class="dash-goal-text${g.done ? ' done' : ''}">${esc(g.text || '(no title)')}</span>
-        </div>`).join('')}
-        ` : `<span class="dash-empty">No goals set for ${curMonthName} — add some in the Goals tab</span>`}
+          <span class="dash-goal-icon" style="color:${t.done ? 'var(--cell-yes-text)' : 'var(--text-tertiary)'}">${t.done ? '&#x2713;' : '&#x25CB;'}</span>
+          <span class="dash-goal-text${t.done ? ' done' : ''}">${esc(t.text || '(no title)')}</span>
+          <span class="dash-sub" style="margin-left:auto;flex-shrink:0">${rowLabel(t.row)}</span>
+        </div>`).join('') : '<span class="dash-empty">Nothing in Today — move tasks there from the Tasks tab</span>'}
+        ` : `<span class="dash-empty">No tasks for ${curMonthName} — add some in the Tasks tab</span>`}
       </div>
       <div class="dash-card">
         <div class="dash-card-title">Running <span class="dash-sub">last 7 days</span></div>
@@ -1293,113 +1319,199 @@ function deleteWorkout(id) {
   save(); render();
 }
 
-// ─── Monthly Goals Tab ────────────────────────────────────────────────────────
+// ─── Tasks Tab ────────────────────────────────────────────────────────────────
+// One matrix per month: a row for each area of life and a column for each time
+// frame. Tasks are stored as appState.tasks[monthKey][id] = { text, done, row, col }.
+// Using month keys and ids as object keys (not arrays) lets mergeState combine tasks
+// added or ticked on two devices between syncs. Ids begin with a timestamp, so
+// sorting by id keeps tasks in the order they were added.
+const TASK_ROWS = [
+  { id: 'boat',      label: 'Boat' },
+  { id: 'career',    label: 'Career' },
+  { id: 'volunteer', label: 'Volunteer' },
+  { id: 'life',      label: 'Life' }
+];
+const TASK_COLS = [
+  { id: 'today', label: 'Today' },
+  { id: 'week',  label: 'This week' },
+  { id: 'month', label: 'This month' },
+  { id: 'year',  label: 'This year' }
+];
 
-// Each month key is 'YYYY-MM'; stored in appState.monthlyGoals[key] as an array of
-// { text: string, done: boolean } objects, capped at MAX_GOALS per month. Goals can be
-// set for any year from FIRST_YEAR up to next year, so January can be planned ahead.
-const MAX_GOALS = 5;
+function taskMonthKey(year, mIdx) { return `${year}-${String(mIdx + 1).padStart(2, '0')}`; }
 
-function goalMonthKey(year, mIdx) { return `${year}-${String(mIdx + 1).padStart(2, '0')}`; }
+// Session variables: the month shown, and the column shown on a phone, where the
+// whole matrix doesn't fit.
+let activeTasksMonth = taskMonthKey(new Date().getFullYear(), new Date().getMonth());
+let activeTaskCol    = 'today';
 
-// Session variable: which month is currently visible in the Goals tab.
-let activeGoalsMonth = goalMonthKey(new Date().getFullYear(), new Date().getMonth());
+// Turns the old Monthly Goals into tasks the first time this version runs, under
+// Life / This month, where they can be moved. The ids are fixed, not random, so two
+// devices that both migrate produce identical tasks that merge into one copy.
+// appState.monthlyGoals is left in place for any device still on the old version.
+function migrateGoalsToTasks(monthlyGoals) {
+  const tasks = {};
+  Object.entries(monthlyGoals || {}).forEach(([key, goals]) => {
+    (goals || []).forEach((g, i) => {
+      if (!g || !(g.text || '').trim()) return;
+      if (!tasks[key]) tasks[key] = {};
+      tasks[key][`goal-${key}-${i}`] = { text: g.text, done: !!g.done, row: 'life', col: 'month' };
+    });
+  });
+  return tasks;
+}
 
-// Renders the Goals tab: a month-selector pill nav followed by up to MAX_GOALS
-// editable goal rows. Each row has a checkbox, a text input, and a delete button.
-function renderGoals() {
-  const monthGoals = (appState.monthlyGoals || {})[activeGoalsMonth] || [];
-  const goalsYear  = Number(activeGoalsMonth.slice(0, 4));
-  const goalsMIdx  = Number(activeGoalsMonth.slice(5, 7)) - 1;
-  const monthLabel = MONTHS[goalsMIdx];
-  const maxYear    = new Date().getFullYear() + 1;
-  const doneCount  = monthGoals.filter(g => g.done).length;
-  const canAdd     = monthGoals.length < MAX_GOALS;
+function monthTasks(monthKey) {
+  return Object.entries((appState.tasks || {})[monthKey] || {})
+    .map(([id, t]) => ({ id, ...t }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+// Renders the Tasks tab: year and month pickers, then the matrix. Each square lists
+// its tasks (tick, edit, move, delete) and ends with a field for adding one.
+function renderTasks() {
+  const key       = activeTasksMonth;
+  const year      = Number(key.slice(0, 4));
+  const monthIdx  = Number(key.slice(5, 7)) - 1;
+  const maxYear   = new Date().getFullYear() + 1;
+  const tasks     = monthTasks(key);
+  const doneCount = tasks.filter(t => t.done).length;
+  // Drag and drop only with a mouse or trackpad; on touch screens it fights scrolling,
+  // so the move menu on each task does the job there.
+  const canDrag   = !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 
   const monthNav = MONTHS.map((label, mIdx) => {
-    const key = goalMonthKey(goalsYear, mIdx);
-    return `<button class="goals-month-btn${key === activeGoalsMonth ? ' active' : ''}"
-             onclick="switchGoalsMonth('${key}')">${label}</button>`;
+    const k = taskMonthKey(year, mIdx);
+    return `<button class="tasks-month-btn${k === key ? ' active' : ''}" onclick="switchTasksMonth('${k}')">${label}</button>`;
   }).join('');
 
-  const goalRows = monthGoals.map((g, i) => `
-    <div class="goals-row${g.done ? ' done' : ''}">
-      <div class="goals-check${g.done ? ' checked' : ''}"
-           onclick="toggleGoalDone('${activeGoalsMonth}',${i})">${g.done ? '&#x2713;' : ''}</div>
-      <input class="goals-inp${g.done ? ' done-text' : ''}"
-             value="${esc(g.text)}"
-             placeholder="Enter goal..."
-             onchange="setGoalText('${activeGoalsMonth}',${i},this.value)" />
-      <button class="goals-del" onclick="deleteGoal('${activeGoalsMonth}',${i})" title="Remove">&#x2717;</button>
-    </div>`
-  ).join('');
+  // Move menu: every square except the one the task is in, grouped by area.
+  const moveMenu = t => `<select class="task-move" aria-label="Move task" title="Move to another square"
+      onchange="moveTask('${key}','${t.id}',this.value)">
+      <option value="" selected disabled hidden>&#x21C4;</option>
+      ${TASK_ROWS.map(r => `<optgroup label="${r.label}">${TASK_COLS.map(c =>
+        `<option value="${r.id}|${c.id}"${r.id === t.row && c.id === t.col ? ' disabled' : ''}>${r.label} &middot; ${c.label}</option>`
+      ).join('')}</optgroup>`).join('')}
+    </select>`;
+
+  const taskItem = t => `<div class="task-item${t.done ? ' done' : ''}"${canDrag ? ` draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}')"` : ''}>
+      <div class="task-check${t.done ? ' checked' : ''}" role="checkbox" aria-checked="${t.done}" aria-label="Done"
+           onclick="toggleTask('${key}','${t.id}')">${t.done ? '&#x2713;' : ''}</div>
+      <input class="task-inp" value="${esc(t.text || '')}" placeholder="Task..." aria-label="Task"
+             oninput="setTaskText('${key}','${t.id}',this.value)" />
+      ${moveMenu(t)}
+      <button class="task-del" onclick="deleteTask('${key}','${t.id}')" title="Delete" aria-label="Delete task">&#x2717;</button>
+    </div>`;
+
+  const colOff = c => c.id === activeTaskCol ? '' : ' task-off'; // hidden on phones only
+
+  const head = `<tr><th class="task-corner"></th>${TASK_COLS.map(c =>
+    `<th class="task-col-head${colOff(c)}">${c.label}</th>`).join('')}</tr>`;
+
+  const body = TASK_ROWS.map(r => `<tr>
+      <th class="task-row-head">${r.label}</th>
+      ${TASK_COLS.map(c => `<td class="task-cell${colOff(c)}"
+          ${canDrag ? `ondragover="event.preventDefault();this.classList.add('drop')" ondragleave="this.classList.remove('drop')"
+          ondrop="event.preventDefault();moveTask('${key}',event.dataTransfer.getData('text/plain'),'${r.id}|${c.id}')"` : ''}>
+          ${tasks.filter(t => t.row === r.id && t.col === c.id).map(taskItem).join('')}
+          <input class="task-add" id="task-add-${r.id}-${c.id}" placeholder="+ Add task" aria-label="Add a task to ${r.label}, ${c.label}"
+                 enterkeyhint="done"
+                 onkeydown="if(event.key==='Enter'){event.preventDefault();addTask('${key}','${r.id}','${c.id}',this)}"
+                 onblur="addTask('${key}','${r.id}','${c.id}',this,true)" />
+        </td>`).join('')}
+    </tr>`).join('');
+
+  // Phone column picker, with a count of unticked tasks in each column.
+  const colTabs = TASK_COLS.map(c => {
+    const open = tasks.filter(t => t.col === c.id && !t.done).length;
+    return `<button class="task-col-tab${c.id === activeTaskCol ? ' active' : ''}" onclick="switchTaskCol('${c.id}')">
+      ${c.label}${open ? ` <span class="task-count">${open}</span>` : ''}</button>`;
+  }).join('');
 
   return `
     <div style="margin-bottom:1.25rem">
-      <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:3px">Monthly Goals</div>
-      <div style="font-size:13px;color:var(--text-secondary)">Up to ${MAX_GOALS} goals per month</div>
+      <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:3px">Tasks</div>
+      <div style="font-size:13px;color:var(--text-secondary)">${MONTHS[monthIdx]} ${year} &middot; ${doneCount} / ${tasks.length} complete</div>
     </div>
     <div class="nav-row">
-      <button class="nav-btn" aria-label="Previous year" onclick="changeGoalsYear(-1)" ${goalsYear > FIRST_YEAR ? '' : 'disabled'}>&#x2190; Prev</button>
-      <span class="nav-label">${goalsYear}</span>
-      <button class="nav-btn" aria-label="Next year" onclick="changeGoalsYear(1)" ${goalsYear < maxYear ? '' : 'disabled'}>Next &#x2192;</button>
+      <button class="nav-btn" aria-label="Previous year" onclick="changeTasksYear(-1)" ${year > FIRST_YEAR ? '' : 'disabled'}>&#x2190; Prev</button>
+      <span class="nav-label">${year}</span>
+      <button class="nav-btn" aria-label="Next year" onclick="changeTasksYear(1)" ${year < maxYear ? '' : 'disabled'}>Next &#x2192;</button>
     </div>
-    <div class="goals-month-nav">${monthNav}</div>
-    <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:12px">
-      <span style="font-size:15px;font-weight:600;color:var(--text)">${monthLabel}</span>
-      <span style="font-size:13px;color:var(--text-secondary)">${doneCount} / ${monthGoals.length} complete</span>
-    </div>
-    <div class="goals-list">
-      ${goalRows || `<div class="goals-empty">No goals yet for ${monthLabel} — add one below</div>`}
-    </div>
-    <button class="goals-add-btn" onclick="addGoal('${activeGoalsMonth}')" ${canAdd ? '' : 'disabled'}>
-      ${canAdd ? '+ Add Goal' : 'Maximum 5 goals reached'}
-    </button>`;
+    <div class="tasks-month-nav">${monthNav}</div>
+    <div class="task-col-tabs">${colTabs}</div>
+    <div class="grid-wrap">
+      <table class="task-matrix">
+        <thead>${head}</thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>`;
 }
 
-// Switches the visible month in the Goals tab without affecting appState.
-function switchGoalsMonth(key) {
-  activeGoalsMonth = key;
+// Switches the visible month without affecting appState.
+function switchTasksMonth(key) {
+  activeTasksMonth = key;
   render();
 }
 
-// Moves the Goals tab to the same month of another year.
-function changeGoalsYear(dir) {
-  const year = Number(activeGoalsMonth.slice(0, 4)) + dir;
+// Moves to the same month of another year.
+function changeTasksYear(dir) {
+  const year = Number(activeTasksMonth.slice(0, 4)) + dir;
   if (year < FIRST_YEAR || year > new Date().getFullYear() + 1) return;
-  activeGoalsMonth = goalMonthKey(year, Number(activeGoalsMonth.slice(5, 7)) - 1);
+  activeTasksMonth = taskMonthKey(year, Number(activeTasksMonth.slice(5, 7)) - 1);
   render();
 }
 
-// Appends a blank goal to the given month. Guards against exceeding MAX_GOALS.
-function addGoal(monthKey) {
-  if (!appState.monthlyGoals)             appState.monthlyGoals          = {};
-  if (!appState.monthlyGoals[monthKey])   appState.monthlyGoals[monthKey] = [];
-  if (appState.monthlyGoals[monthKey].length >= MAX_GOALS) return;
-  appState.monthlyGoals[monthKey].push({ text: '', done: false });
-  save(); render();
+// Switches the column shown on a phone.
+function switchTaskCol(col) {
+  activeTaskCol = col;
+  render();
 }
 
-// Updates the text of a goal. Called on input blur (onchange) so save() fires
-// once per edit rather than on every keystroke.
-function setGoalText(monthKey, i, value) {
-  if (!appState.monthlyGoals?.[monthKey]?.[i]) return;
-  appState.monthlyGoals[monthKey][i].text = value;
+// Adds the typed task to a square. Enter adds and keeps the cursor in the same field
+// for the next one; leaving the field with text in it also adds, so nothing typed is
+// lost. The field is cleared first, so the blur caused by re-rendering adds nothing.
+function addTask(monthKey, row, col, inp, fromBlur) {
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  if (!appState.tasks[monthKey]) appState.tasks[monthKey] = {};
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  appState.tasks[monthKey][id] = { text, done: false, row, col };
+  save();
+  if (fromBlur) { renderWhenIdle(); return; } // let the tap that caused the blur land first
+  render();
+  const next = document.getElementById(`task-add-${row}-${col}`);
+  if (next) next.focus();
+}
+
+// Updates a task's text on every keystroke, without re-rendering so focus stays put.
+function setTaskText(monthKey, id, value) {
+  const t = appState.tasks?.[monthKey]?.[id];
+  if (!t) return;
+  t.text = value;
   save();
 }
 
-// Toggles the done state of a goal and re-renders so the strikethrough and
-// checkbox update immediately.
-function toggleGoalDone(monthKey, i) {
-  if (!appState.monthlyGoals?.[monthKey]?.[i]) return;
-  appState.monthlyGoals[monthKey][i].done = !appState.monthlyGoals[monthKey][i].done;
+function toggleTask(monthKey, id) {
+  const t = appState.tasks?.[monthKey]?.[id];
+  if (!t) return;
+  t.done = !t.done;
   save(); render();
 }
 
-// Removes a goal by index and re-renders.
-function deleteGoal(monthKey, i) {
-  if (!appState.monthlyGoals?.[monthKey]) return;
-  appState.monthlyGoals[monthKey].splice(i, 1);
+// Moves a task to another square; `target` is 'row|col'.
+function moveTask(monthKey, id, target) {
+  const t = appState.tasks?.[monthKey]?.[id];
+  const [row, col] = String(target).split('|');
+  if (!t || !TASK_ROWS.some(r => r.id === row) || !TASK_COLS.some(c => c.id === col)) return;
+  t.row = row; t.col = col;
+  save(); render();
+}
+
+function deleteTask(monthKey, id) {
+  if (!appState.tasks?.[monthKey]?.[id]) return;
+  delete appState.tasks[monthKey][id];
   save(); render();
 }
 
@@ -1592,8 +1704,9 @@ function render() {
     return;
   }
 
-  if (activeTab === 'goals') {
-    document.getElementById('view-content').innerHTML = renderGoals();
+  if (activeTab === 'tasks') {
+    document.getElementById('view-content').innerHTML = renderTasks();
+    restoreScroll();
     return;
   }
 
@@ -1968,7 +2081,7 @@ async function readDriveFile(fileId) {
 // Three-way merge of two versions of appState against the version they both started
 // from. Walks objects key by key, so editing different habits or days on two devices
 // keeps both. Non-object values (strings, and whole arrays such as boatTodos or a
-// month's goals) take whichever side changed; if both changed, `mine` wins.
+// list of workouts) take whichever side changed; if both changed, `mine` wins.
 // A key missing from the result means it was deleted. Keys are sorted so the same
 // data always serialises identically, which keeps the comparisons below reliable.
 function mergeState(base, mine, theirs) {
