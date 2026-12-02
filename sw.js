@@ -1,4 +1,4 @@
-const CACHE = 'dougs-tracker-v7';
+const CACHE = 'dougs-tracker-v8';
 const APP_SHELL = [
   '/habit-tracker/Habit-Tracker.html',
   '/habit-tracker/manifest.json',
